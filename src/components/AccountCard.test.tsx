@@ -50,8 +50,8 @@ describe("AccountCard", () => {
 
     expect(screen.queryByText("AC3 Private")).not.toBeInTheDocument();
     expect(screen.queryByText("private@example.com")).not.toBeInTheDocument();
-    expect(screen.getByText("Hidden account")).toBeInTheDocument();
-    expect(screen.getByText("Hidden email")).toBeInTheDocument();
+    expect(screen.getByText("AC\u2022\u2022\u2022\u2022\u2022")).toBeInTheDocument();
+    expect(screen.getByText("pr\u2022\u2022\u2022\u2022\u2022@example.com")).toBeInTheDocument();
     expect(container.querySelector(".avatar-sm")).toHaveAttribute("aria-hidden", "true");
   });
 
@@ -84,6 +84,13 @@ describe("AccountCard", () => {
     renderCard({ account, featured: true });
 
     expect(screen.getAllByText(/Active until .*2099/)).toHaveLength(2);
+  });
+
+  it("labels a subscription date in the past as expired", () => {
+    renderCard({ account: { ...baseAccount, subscription_expires_at: "2020-08-15T00:00:00Z" } });
+
+    expect(screen.getByText(/Expired .*2020/)).toHaveClass("is-past");
+    expect(screen.queryByText(/Active until/)).not.toBeInTheDocument();
   });
 
   it("does not show subscription metadata for API key accounts", () => {

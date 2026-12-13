@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { AccountWithUsage, CodexProcessInfo } from "../types";
 import type { SortMode } from "../types/ui";
 import {
@@ -12,11 +13,10 @@ import {
 } from "./icons";
 import { AccountCard } from "./AccountCard";
 import { StatePanel } from "./ui";
+import { formatPlanLabel, maskAccountName, resolvePlanType } from "../lib/accountDisplay";
 
 interface HomeDashboardProps {
-  title: string;
   heading: string;
-  description: string;
   accounts: AccountWithUsage[];
   activeAccount?: AccountWithUsage;
   otherAccounts: AccountWithUsage[];
@@ -44,9 +44,7 @@ interface HomeDashboardProps {
 }
 
 export function HomeDashboard({
-  title,
   heading,
-  description,
   accounts,
   activeAccount,
   otherAccounts,
@@ -112,123 +110,90 @@ export function HomeDashboard({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Page header + metrics — wrapped in a named region for tests */}
       <section aria-label="Home summary" className="flex flex-col gap-5">
-      <div className="page-header">
-        <div>
-          <div className="kicker">{title}</div>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 26,
-              fontWeight: 600,
-              letterSpacing: "-0.01em",
-              color: "var(--text-strong)",
-            }}
-          >
-            {heading}
-          </h2>
-          <p style={{ margin: "6px 0 0", fontSize: "13.5px", color: "var(--text-muted)", maxWidth: 540, lineHeight: 1.55 }}>
-            {description}
-          </p>
+        <div className="home-header">
+          <h2>{heading}</h2>
+          <div className="header-actions">
+            <button
+              type="button"
+              onClick={onToggleMaskAll}
+              disabled={accounts.length === 0}
+              title={allMasked ? "Reveal all identities" : "Mask all identities"}
+              aria-label={allMasked ? "Reveal all identities" : "Mask all identities"}
+              className="icon-btn-lg"
+            >
+              {allMasked ? <EyeIcon className="h-4 w-4" /> : <EyeOffIcon className="h-4 w-4" />}
+              <span className="hidden lg:inline">{allMasked ? "Reveal" : "Mask"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              title="Refresh account usage"
+              aria-label="Refresh account usage"
+              className="icon-btn-lg"
+            >
+              <RefreshIcon className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span className="hidden lg:inline">{isRefreshing ? "Refreshing" : "Refresh"}</span>
+            </button>
+          </div>
         </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            onClick={onToggleMaskAll}
-            disabled={accounts.length === 0}
-            title={allMasked ? "Reveal all identities" : "Hide all identities"}
-            aria-label={allMasked ? "Reveal all identities" : "Hide all identities"}
-            className="icon-btn-lg"
-          >
-            {allMasked ? <EyeIcon className="h-4 w-4" /> : <EyeOffIcon className="h-4 w-4" />}
-            <span className="hidden lg:inline">{allMasked ? "Reveal" : "Hide"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            title="Refresh account usage"
-            aria-label="Refresh account usage"
-            className="icon-btn-lg"
-          >
-            <RefreshIcon className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span className="hidden lg:inline">{isRefreshing ? "Refreshing" : "Refresh"}</span>
-          </button>
-        </div>
-      </div>
 
-      {/* Metric tiles */}
-      <div className="metrics">
-        <div className="metric">
-          <div className="metric-head">
-            <div className="metric-label">Total accounts</div>
-            <span className="metric-icon" aria-hidden="true">
-              <AccountsIcon />
-            </span>
-          </div>
-          <div className="metric-value">{accounts.length}</div>
-          <div className="metric-note">stored in your local switcher workspace</div>
+        <div className="summary-strip">
+          <SummaryCell
+            icon={<AccountsIcon />}
+            label="Accounts"
+            value={String(accounts.length)}
+            note="Saved on this device"
+          />
+          <SummaryCell
+            icon={<PersonIcon />}
+            label="Active"
+            tone="accent"
+            value={
+              activeAccount
+                ? activeAccountMasked
+                  ? maskAccountName(activeAccount.name)
+                  : activeAccount.name
+                : "None"
+            }
+            note={
+              activeAccount
+                ? formatPlanLabel({ ...activeAccount, plan_type: resolvePlanType(activeAccount) })
+                : "Pick an account below"
+            }
+          />
+          <SummaryCell
+            icon={<SwitchIcon />}
+            label="Switching"
+            tone={processInfo === null ? "neutral" : hasRunningProcesses ? "caution" : "ok"}
+            value={
+              processInfo === null
+                ? "Checking"
+                : hasRunningProcesses
+                  ? restartSwitchEnabled
+                    ? "Restart"
+                    : "Locked"
+                  : "Ready"
+            }
+            note={
+              processInfo === null
+                ? "Looking for Codex"
+                : hasRunningProcesses
+                  ? restartSwitchEnabled
+                    ? "Closes and reopens Codex"
+                    : "Close Codex to switch"
+                  : "Codex is closed"
+            }
+          />
+          <SummaryCell
+            icon={<WarningIcon />}
+            label="Attention"
+            tone={attentionCount > 0 ? "caution" : "ok"}
+            value={attentionCount > 0 ? String(attentionCount) : "Clear"}
+            note={attentionCount > 0 ? "Low limits or errors" : "All accounts healthy"}
+          />
         </div>
-        <div className="metric metric-active">
-          <div className="metric-head">
-            <div className="metric-label">Active account</div>
-            <span className="metric-icon" aria-hidden="true">
-              <PersonIcon />
-            </span>
-          </div>
-          <div className="metric-value">
-            {activeAccount ? (activeAccountMasked ? "Hidden" : activeAccount.name) : "None"}
-          </div>
-          <div className="metric-note">
-            {activeAccountMasked
-              ? "identity hidden"
-              : activeAccount?.email
-                ? activeAccount.email
-                : activeAccount
-                  ? "ready but email hidden"
-                  : "select an account to activate"}
-          </div>
-        </div>
-        <div className={`metric ${hasRunningProcesses ? "metric-caution" : "metric-ready"}`}>
-          <div className="metric-head">
-            <div className="metric-label">Switch status</div>
-            <span className="metric-icon" aria-hidden="true">
-              <SwitchIcon />
-            </span>
-          </div>
-          <div className="metric-value">
-            {processInfo
-              ? hasRunningProcesses
-                ? restartSwitchEnabled ? "Restart" : "Locked"
-                : "Ready"
-              : "Checking"}
-          </div>
-          <div className="metric-note">
-            {processInfo
-              ? hasRunningProcesses
-                ? restartSwitchEnabled
-                  ? "switching will close and reopen Codex"
-                  : "enable restart switching or close Codex"
-                : "safe to activate another account"
-              : "querying live process state"}
-          </div>
-        </div>
-        <div className={`metric ${attentionCount > 0 ? "metric-caution" : "metric-clear"}`}>
-          <div className="metric-head">
-            <div className="metric-label">Attention</div>
-            <span className="metric-icon" aria-hidden="true">
-              <WarningIcon />
-            </span>
-          </div>
-          <div className="metric-value">{attentionCount > 0 ? attentionCount : "Clear"}</div>
-          <div className="metric-note">
-            {attentionCount > 0
-              ? "accounts with low remaining limits or usage errors"
-              : "no low-limit or error accounts detected"}
-          </div>
-        </div>
-      </div>
       </section>
 
       {/* Featured active account */}
@@ -296,6 +261,37 @@ export function HomeDashboard({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+type SummaryTone = "neutral" | "accent" | "ok" | "caution";
+
+function SummaryCell({
+  icon,
+  label,
+  value,
+  note,
+  tone = "neutral",
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  note: string;
+  tone?: SummaryTone;
+}) {
+  return (
+    <div className={`summary-cell summary-cell--${tone}`}>
+      <div className="summary-label">
+        <span className="summary-icon" aria-hidden="true">
+          {icon}
+        </span>
+        {label}
+      </div>
+      <div className="summary-value" title={value}>
+        {value}
+      </div>
+      <div className="summary-note">{note}</div>
     </div>
   );
 }

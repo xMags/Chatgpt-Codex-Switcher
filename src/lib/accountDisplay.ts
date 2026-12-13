@@ -52,6 +52,31 @@ export function getAccountInitials(name: string, masked: boolean): string {
   return (compact || name.slice(0, 2) || "AC").toUpperCase();
 }
 
-export function getPrivatePlaceholder(kind: "name" | "email"): string {
-  return kind === "name" ? "Hidden account" : "Hidden email";
+const MASK = "\u2022\u2022\u2022\u2022\u2022";
+
+/**
+ * Partly masks an identifier: a short visible prefix, then a fixed run of dots,
+ * so the masked text never reveals how long the hidden part is.
+ */
+function maskPrefix(value: string): string {
+  const chars = Array.from(value.trim());
+  const keep = chars.length > 3 ? 2 : chars.length > 1 ? 1 : 0;
+  return chars.slice(0, keep).join("") + MASK;
+}
+
+export function maskAccountName(name: string): string {
+  return maskPrefix(name);
+}
+
+/** Masks the part before "@" and keeps the domain, which is rarely sensitive. */
+export function maskAccountEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at <= 0) return maskPrefix(email);
+  return maskPrefix(email.slice(0, at)) + email.slice(at);
+}
+
+/** The plan to show for an account: the live usage plan when it loaded cleanly, else the stored one. */
+export function resolvePlanType(account: AccountWithUsage): string | null {
+  const livePlanType = account.usage?.error ? null : account.usage?.plan_type?.trim();
+  return livePlanType || account.plan_type;
 }

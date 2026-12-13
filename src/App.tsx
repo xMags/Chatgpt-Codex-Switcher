@@ -599,9 +599,8 @@ function App() {
     activeView === "home"
       ? {
           title: "Home",
-          heading: "Account cockpit",
-          description:
-            "Scan account state, refresh usage, and switch with an optional Codex restart when needed.",
+          heading: "Accounts",
+          description: "",
         }
       : {
           title: "Settings",
@@ -614,6 +613,7 @@ function App() {
       <AppShell
         isMacOs={isMacOs}
         isWindowMaximized={isWindowMaximized}
+        processInfo={processInfo}
         onTitlebarDrag={handleTitlebarDrag}
         onTitlebarDoubleClick={handleTitlebarDoubleClick}
         onMinimize={() => {
@@ -626,8 +626,6 @@ function App() {
         sidebar={
           <Sidebar
             activeView={activeView}
-            processInfo={processInfo}
-            hasRunningProcesses={hasRunningProcesses}
             onViewChange={setActiveView}
             onAddAccount={() => setIsAddModalOpen(true)}
           />
@@ -645,9 +643,7 @@ function App() {
       >
         {activeView === "home" ? (
           <HomeDashboard
-            title={pageMeta.title}
             heading={pageMeta.heading}
-            description={pageMeta.description}
             accounts={accounts}
             activeAccount={activeAccount}
             otherAccounts={otherAccounts}

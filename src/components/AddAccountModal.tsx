@@ -203,7 +203,7 @@ export function AddAccountModal({
 
                   {!tauriRuntime && (
                     <p style={{ fontSize: 11.5, color: "var(--warning)", lineHeight: 1.5 }}>
-                      OAuth login must finish on the same host machine because the callback redirects to `localhost`.
+                      OAuth login must finish on the same host machine because the callback redirects to localhost.
                     </p>
                   )}
                 </div>

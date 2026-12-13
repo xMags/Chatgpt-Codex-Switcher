@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { AccountWithUsage } from "../types";
-import { formatPlanLabel, getPrivatePlaceholder } from "../lib/accountDisplay";
+import {
+  formatPlanLabel,
+  maskAccountEmail,
+  maskAccountName,
+  resolvePlanType,
+} from "../lib/accountDisplay";
 import { PersonIcon, TrashIcon } from "./icons";
 import { UsageBar } from "./UsageBar";
 
@@ -37,13 +42,16 @@ function formatSubscriptionExpiry(timestamp: string | null): {
   const expiry = new Date(timestamp);
   if (Number.isNaN(expiry.getTime())) return null;
 
+  const date = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(expiry);
+  const isPast = expiry.getTime() <= Date.now();
+
   return {
-    label: `Active until ${new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(expiry)}`,
-    isPast: expiry.getTime() <= Date.now(),
+    label: isPast ? `Expired ${date}` : `Active until ${date}`,
+    isPast,
   };
 }
 
@@ -58,8 +66,8 @@ function PrivateText({
 }) {
   if (!masked) return <>{children}</>;
   return (
-    <span aria-label={`${kind} hidden`} className="select-none tracking-[0.08em]">
-      {getPrivatePlaceholder(kind)}
+    <span className="select-none">
+      {kind === "name" ? maskAccountName(children) : maskAccountEmail(children)}
     </span>
   );
 }
@@ -144,8 +152,7 @@ export function AccountCard({
     }
   };
 
-  const livePlanType = account.usage?.error ? null : account.usage?.plan_type?.trim();
-  const resolvedPlanType = livePlanType || account.plan_type;
+  const resolvedPlanType = resolvePlanType(account);
   const planKey =
     resolvedPlanType?.toLowerCase() || (account.auth_mode === "api_key" ? "api_key" : "unknown");
   const planLabel = formatPlanLabel({ ...account, plan_type: resolvedPlanType });

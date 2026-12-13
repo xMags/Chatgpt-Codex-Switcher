@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import type { CodexProcessInfo } from "../types";
 import {
   WindowCloseIcon,
   WindowMaximizeIcon,
@@ -9,6 +10,7 @@ import {
 interface AppShellProps {
   isMacOs: boolean;
   isWindowMaximized: boolean;
+  processInfo: CodexProcessInfo | null;
   sidebar: ReactNode;
   topBar: ReactNode;
   children: ReactNode;
@@ -22,6 +24,7 @@ interface AppShellProps {
 export function AppShell({
   isMacOs,
   isWindowMaximized,
+  processInfo,
   sidebar,
   topBar,
   children,
@@ -43,16 +46,25 @@ export function AppShell({
             onMouseDown={onTitlebarDrag}
             onDoubleClick={onTitlebarDoubleClick}
             data-testid="window-drag-region"
-            className={`h-full flex-1 select-none cursor-default ${isMacOs ? "ml-18" : ""}`}
-          />
-          <span className="app-titlebar-label">ChatGPT Codex Switcher</span>
+            className={`titlebar-drag-region h-full flex-1 select-none cursor-default ${isMacOs ? "ml-18" : ""}`}
+          >
+            <div className="titlebar-brand">
+              <img src="/app-logo.svg" alt="" aria-hidden="true" draggable={false} />
+              <h1 className="titlebar-brand-name" aria-label="ChatGPT Codex Switcher">
+                <span className="brand-chatgpt">ChatGPT</span>{" "}
+                <span className="brand-codex">Codex</span>
+                <span className="titlebar-brand-type">Switcher</span>
+              </h1>
+            </div>
+            <span className="titlebar-separator" aria-hidden="true" />
+            <CodexActivity processInfo={processInfo} />
+          </div>
           {!isMacOs && (
             <div className="window-controls ml-3 flex h-full items-stretch">
               <button
                 type="button"
                 onClick={onMinimize}
                 className="titlebar-button"
-                title="Minimize"
                 aria-label="Minimize"
               >
                 <WindowMinimizeIcon className="h-8 w-[46px]" />
@@ -61,7 +73,6 @@ export function AppShell({
                 type="button"
                 onClick={onToggleMaximize}
                 className="titlebar-button"
-                title={isWindowMaximized ? "Restore" : "Maximize"}
                 aria-label={isWindowMaximized ? "Restore" : "Maximize"}
               >
                 {isWindowMaximized ? (
@@ -74,7 +85,6 @@ export function AppShell({
                 type="button"
                 onClick={onClose}
                 className="titlebar-button titlebar-button-close"
-                title="Close"
                 aria-label="Close"
               >
                 <WindowCloseIcon className="h-8 w-[46px]" />
@@ -94,5 +104,29 @@ export function AppShell({
         </div>
       </div>
     </div>
+  );
+}
+
+function CodexActivity({ processInfo }: { processInfo: CodexProcessInfo | null }) {
+  const count = processInfo?.count ?? 0;
+  const running = count > 0;
+
+  return (
+    <span className="titlebar-activity" role="status">
+      <span
+        className="live-dot"
+        aria-hidden="true"
+        style={{ background: running ? "var(--warning)" : "var(--accent)" }}
+      />
+      {processInfo === null ? (
+        "Checking Codex…"
+      ) : running ? (
+        <>
+          <strong>{count}</strong> Codex {count === 1 ? "process" : "processes"} running
+        </>
+      ) : (
+        "Codex not running"
+      )}
+    </span>
   );
 }
