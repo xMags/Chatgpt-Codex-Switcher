@@ -84,8 +84,9 @@ export function WindowMaximizeIcon(props: IconProps) {
 export function WindowRestoreIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 46 32" fill="none" stroke="currentColor" strokeWidth="1" {...props}>
-      <path d="M17.5 13.5h7v7h-7z" />
-      <path d="M21.5 9.5h7v7h-4" />
+      {/* Same 9px outer box as the maximize square; the back window peeks out by 2px. */}
+      <path d="M18.5 12.5h7v7h-7z" />
+      <path d="M20.5 12.5v-2h7v7h-2" />
     </svg>
   );
 }

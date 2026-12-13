@@ -52,6 +52,7 @@
   --danger-border: rgba(255, 107, 107, 0.32);
 
   --radius-window: 22px;
+  --sidebar-width: 220px;
   --radius-panel: 24px;
   --radius-card: 20px;
   --radius-pill: 999px;
@@ -259,6 +260,17 @@ textarea {
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
+}
+
+/* On wide windows the divider sits exactly over the left panel's right border
+   (title bar padding 14px + brand width + 1px divider = sidebar width). */
+@media (min-width: 768px) {
+  .app-titlebar:not(.is-mac) .titlebar-brand {
+    width: calc(var(--sidebar-width) - 14px - 1px);
+  }
+  .app-titlebar:not(.is-mac) .titlebar-separator {
+    margin-left: 0;
+  }
 }
 
 .titlebar-separator {

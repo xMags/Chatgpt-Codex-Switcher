@@ -10,7 +10,7 @@ interface SidebarProps {
 
 export function Sidebar({ activeView, onViewChange, onAddAccount }: SidebarProps) {
   return (
-    <aside className="sidebar thin-scrollbar w-full shrink-0 md:w-[220px] border-b border-[color:var(--hairline)] md:border-b-0 p-3 gap-3 flex flex-col">
+    <aside className="sidebar thin-scrollbar w-full shrink-0 md:w-[var(--sidebar-width)] border-b border-[color:var(--hairline)] md:border-b-0 p-3 gap-3 flex flex-col">
       <nav className="nav" aria-label="Primary">
         <SidebarNavButton
           active={activeView === "home"}

@@ -39,7 +39,9 @@ export function AppShell({
       }`}
     >
       <div className="app-backdrop flex h-full min-h-0 flex-col overflow-hidden">
-        <div className="app-titlebar flex h-[42px] shrink-0 items-center px-3">
+        <div
+          className={`app-titlebar flex h-[42px] shrink-0 items-center px-3 ${isMacOs ? "is-mac" : ""}`}
+        >
           <div
             onMouseDown={onTitlebarDrag}
             onDoubleClick={onTitlebarDoubleClick}
