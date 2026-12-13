@@ -39,7 +39,7 @@
 
 ## Interface Preview
 
-![ChatGPT Codex Switcher interface preview](docs/assets/interface-preview.png)
+![ChatGPT Codex Switcher interface preview](docs/images/interface-preview.png)
 
 ## Why ChatGPT Codex Switcher
 
@@ -93,7 +93,7 @@ Serve the same dashboard over HTTP for local browser testing, LAN access, Tailsc
 
 The desktop app and browser dashboard share the same Rust command layer, so account switching and backup behavior stay consistent across both surfaces.
 
-![ChatGPT Codex Switcher architecture](docs/assets/architecture.svg)
+![ChatGPT Codex Switcher architecture](docs/images/architecture.svg)
 
 ## Quick Start
 
@@ -230,7 +230,7 @@ Project layout:
 |-- ui/               React frontend (Vite config, src/, public/)
 |-- src-tauri/        Rust backend and Tauri shell
 |-- scripts/          Build, LAN, and release helpers
-|-- docs/             Screenshots, diagrams, and design notes
+|-- docs/             README screenshots and diagrams
 `-- build/            Generated build output
 ```
 
