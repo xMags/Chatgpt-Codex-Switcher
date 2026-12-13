@@ -22,13 +22,8 @@ export function useAccounts() {
   const [accounts, setAccounts] = useState<AccountWithUsage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const accountsRef = useRef<AccountWithUsage[]>([]);
   const loadRequestIdRef = useRef(0);
   const maxConcurrentUsageRequests = 10;
-
-  useEffect(() => {
-    accountsRef.current = accounts;
-  }, [accounts]);
 
   const buildUsageError = useCallback(
     (accountId: string, message: string, planType: string | null): UsageInfo => ({
@@ -68,12 +63,12 @@ export function useAccounts() {
 
   const loadAccounts = useCallback(async (preserveUsage = false) => {
     const requestId = ++loadRequestIdRef.current;
-    setLoading(true);
-    setError(null);
+    if (!preserveUsage) setLoading(true);
 
     try {
       const accountList = await invokeBackend<AccountInfo[]>("list_accounts");
       if (requestId !== loadRequestIdRef.current) return accountList;
+      setError(null);
 
       if (preserveUsage) {
         // Preserve existing usage data when just updating account info
@@ -130,7 +125,7 @@ export function useAccounts() {
   const refreshUsage = useCallback(
     async (accountList?: AccountInfo[] | AccountWithUsage[], options?: RefreshUsageOptions) => {
       try {
-        let list = accountList ?? accountsRef.current;
+        let list = accountList ?? (await loadAccounts(true));
         if (list.length === 0) {
           return;
         }
@@ -186,7 +181,13 @@ export function useAccounts() {
         throw err;
       }
     },
-    [buildUsageError, maxConcurrentUsageRequests, refreshAccountMetadata, runWithConcurrency]
+    [
+      buildUsageError,
+      loadAccounts,
+      maxConcurrentUsageRequests,
+      refreshAccountMetadata,
+      runWithConcurrency,
+    ]
   );
 
   const reloadAfterMutation = useCallback(

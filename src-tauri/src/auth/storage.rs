@@ -14,6 +14,7 @@ use super::atomic_file::{read_snapshot, stage_file_change, write_atomic, FileSna
 use crate::types::{AccountsStore, AuthData, ImportAccountsSummary, StoredAccount};
 
 const STORE_FILENAME: &str = "accounts.json";
+pub(crate) const AUTO_ACCOUNT_NAME_PREFIX: &str = "AC";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10);
 const LOCK_RETRY_DELAY: Duration = Duration::from_millis(50);
 const REFRESH_RECONCILE_RETRIES: usize = 3;
@@ -46,12 +47,31 @@ pub fn load_accounts() -> Result<AccountsStore> {
 }
 
 pub(crate) fn reconcile_current_auth_catalog() -> Result<super::switcher::ReconcileOutcome> {
+    reconcile_catalog(Discovery::SavedOnly).map(|(_, outcome)| outcome)
+}
+
+pub(crate) enum Discovery {
+    SavedOnly,
+    CurrentChatGpt,
+}
+
+pub(crate) fn reconcile_catalog(
+    discovery: Discovery,
+) -> Result<(AccountsStore, super::switcher::ReconcileOutcome)> {
     let _lock = acquire_store_lock()?;
     let path = get_accounts_file()?;
     let accounts_before = capture_accounts_snapshot(&path)?;
     let mut store = load_accounts_from_path(&path)?;
     let auth_before = super::switcher::capture_auth_snapshot()?;
-    let outcome = super::switcher::reconcile_live_auth(&mut store, &auth_before)?;
+    let mut outcome = super::switcher::reconcile_live_auth(&mut store, &auth_before)?;
+    if matches!(discovery, Discovery::CurrentChatGpt)
+        && outcome.state == super::switcher::LiveAuthState::Unmanaged
+    {
+        if let Some(account) = super::switcher::discover_chatgpt_account(&auth_before, &store)? {
+            store.accounts.push(account);
+            outcome = super::switcher::reconcile_live_auth(&mut store, &auth_before)?;
+        }
+    }
     super::switcher::validate_catalog_credential_uniqueness(&store)?;
 
     let desired_store = FileSnapshot::present(serialize_accounts_store(&store)?);
@@ -91,7 +111,7 @@ pub(crate) fn reconcile_current_auth_catalog() -> Result<super::switcher::Reconc
 
     let published_store = staged_accounts.map(|staged| staged.commit()).transpose()?;
     if super::switcher::auth_snapshot_matches_current(&expected_final_auth)? {
-        return Ok(outcome);
+        return Ok((store, outcome));
     }
 
     let Some(published_store) = published_store else {

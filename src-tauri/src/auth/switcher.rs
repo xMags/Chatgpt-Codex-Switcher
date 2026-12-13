@@ -542,6 +542,30 @@ pub fn import_from_auth_json_contents(
 
 fn import_from_auth_json_bytes(bytes: &[u8], account_name: String) -> Result<StoredAccount> {
     let auth = parse_auth_bytes(bytes)?;
+    account_from_auth(auth, account_name)
+}
+
+// Only called for an unmatched identity, while holding the catalog lock.
+pub(crate) fn discover_chatgpt_account(
+    snapshot: &AuthSnapshot,
+    store: &AccountsStore,
+) -> Result<Option<StoredAccount>> {
+    let Some(auth) = parse_auth_snapshot(snapshot)? else {
+        return Ok(None);
+    };
+    let Some(tokens) = auth.tokens.as_ref() else {
+        return Ok(None);
+    };
+    // An incomplete external sign-in must not hide the saved account list.
+    if validate_live_chatgpt_tokens_for_catalog_import(tokens).is_err() {
+        return Ok(None);
+    }
+    let name =
+        super::storage::next_auto_account_name(store, super::storage::AUTO_ACCOUNT_NAME_PREFIX);
+    account_from_auth(auth, name).map(Some)
+}
+
+fn account_from_auth(auth: AuthDotJson, account_name: String) -> Result<StoredAccount> {
     let AuthDotJson {
         openai_api_key,
         tokens,

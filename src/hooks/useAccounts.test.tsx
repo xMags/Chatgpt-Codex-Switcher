@@ -67,6 +67,22 @@ beforeEach(() => {
 });
 
 describe("useAccounts", () => {
+  it("picks up a new Codex sign-in on refresh even with an empty saved list", async () => {
+    const { result, unmount } = renderHook(() => useAccounts());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    invokeBackendMock
+      .mockResolvedValueOnce([account("live", true)])
+      .mockResolvedValueOnce(usage("live"));
+
+    await act(async () => {
+      await result.current.refreshUsage();
+    });
+
+    expect(result.current.accounts[0]).toMatchObject({ id: "live", is_active: true });
+    expect(result.current.accounts[0].usage?.primary_used_percent).toBe(10);
+    unmount();
+  });
+
   it("keeps the newest account-list response when requests finish out of order", async () => {
     const { result, unmount } = renderHook(() => useAccounts());
     await waitFor(() => expect(result.current.loading).toBe(false));
