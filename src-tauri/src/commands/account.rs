@@ -7,8 +7,9 @@ use crate::auth::{
 };
 use crate::commands::activation::{
     activate_existing_account_with_client, add_imported_account_with_client,
-    delete_account_with_client, merge_imported_accounts_with_client,
-    persist_restored_accounts_catalog_only, CatalogRestoreOutcome, RestoredCatalogAccount,
+    delete_account_with_client, ensure_current_auth_can_be_replaced,
+    merge_imported_accounts_with_client, persist_restored_accounts_catalog_only,
+    CatalogRestoreOutcome, RestoredCatalogAccount,
 };
 use crate::commands::process::{
     prepare_codex_restart_plan, start_codex_from_restart_plan, stop_codex_for_restart,
@@ -170,6 +171,7 @@ where
 {
     let _restart_guard = RESTART_SWITCH_LOCK.lock().await;
     let restart_plan = tokio::task::spawn_blocking(move || {
+        ensure_current_auth_can_be_replaced().map_err(|e| format!("{e:#}"))?;
         let restart_plan = prepare_codex_restart_plan().map_err(|e| e.to_string())?;
         stop_codex_for_restart(&restart_plan).map_err(|e| e.to_string())?;
         Ok::<_, String>(restart_plan)
@@ -1047,24 +1049,71 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    async fn account_reads_refuse_unknown_live_credentials() {
+    async fn unmanaged_live_credentials_leave_accounts_available_and_protect_sign_in() {
         let _guard = crate::test_support::env_lock();
-        let _env = TestEnv::new();
-        add_account(StoredAccount::new_api_key(
-            "Primary".to_string(),
-            "sk-primary".to_string(),
-        ))
-        .expect("add account");
-        let unknown = serde_json::json!({ "OPENAI_API_KEY": "sk-unknown" });
-        std::fs::write(
-            get_codex_auth_file().expect("auth path"),
-            serde_json::to_vec(&unknown).expect("serialize unknown auth"),
-        )
-        .expect("write unknown auth");
 
-        assert!(list_accounts().await.is_err());
-        assert!(get_active_account_info().await.is_err());
-        assert!(export_accounts_slim_text().await.is_err());
+        let unmanaged_sign_ins = [
+            serde_json::json!({ "OPENAI_API_KEY": "sk-unmanaged" }),
+            serde_json::json!({
+                "tokens": {
+                    "id_token": id_token("user@example.com", "acct-external"),
+                    "access_token": jwt_with_expiry(chrono::Utc::now().timestamp() + 1800),
+                    "refresh_token": "refresh-external",
+                    "account_id": "acct-external"
+                },
+                "last_refresh": chrono::Utc::now()
+            }),
+        ];
+
+        for sign_in in unmanaged_sign_ins {
+            let _env = TestEnv::new();
+            std::env::set_var("CODEX_SWITCHER_TEST_ACTIVE_CODEX_COUNT", "0");
+            let stored = add_account(chatgpt_account(jwt_with_expiry(
+                chrono::Utc::now().timestamp() + 1800,
+            )))
+            .expect("add account");
+            let auth_path = get_codex_auth_file().expect("auth path");
+            let auth_contents = sign_in.to_string();
+            std::fs::write(&auth_path, &auth_contents).expect("write external sign-in");
+
+            let accounts = list_accounts().await.expect("list saved accounts");
+            assert_eq!(accounts.len(), 1);
+            assert_eq!(accounts[0].id, stored.id);
+            assert!(!accounts[0].is_active);
+            assert!(get_active_account_info()
+                .await
+                .expect("read active")
+                .is_none());
+
+            let backup = export_accounts_slim_text()
+                .await
+                .expect("export saved accounts");
+            let backup = decode_slim_payload(&backup).expect("decode backup");
+            assert_eq!(backup.accounts.len(), 1);
+            assert!(backup.active_name.is_none());
+
+            let client = FakeRefreshClient::failure("switch should stop before refresh");
+            let error = switch_account_with_client(stored.id.clone(), &client)
+                .await
+                .expect_err("switch must protect the external sign-in");
+            assert!(error.contains("Import the current auth.json"));
+            let error = restart_codex_and_switch_account_with_client(stored.id, &client)
+                .await
+                .expect_err("restart switch must protect the external sign-in");
+            assert!(error.contains("Import the current auth.json"));
+            assert_eq!(client.call_count(), 0);
+            assert_eq!(std::fs::read_to_string(&auth_path).unwrap(), auth_contents);
+
+            let imported = add_account_from_auth_json_text(None, auth_contents.clone())
+                .await
+                .expect("import the current Codex account");
+            let active = get_active_account_info()
+                .await
+                .expect("read active")
+                .expect("imported sign-in should be recognized");
+            assert_eq!(active.id, imported.id);
+            assert_eq!(std::fs::read_to_string(&auth_path).unwrap(), auth_contents);
+        }
     }
 
     #[allow(clippy::await_holding_lock)]

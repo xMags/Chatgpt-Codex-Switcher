@@ -21,9 +21,21 @@ pub(crate) struct AuthSnapshot {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LiveAuthState {
     Missing,
+    Unmanaged,
     Exact,
     Newer,
     Stale,
+}
+
+impl ReconcileOutcome {
+    pub(crate) fn ensure_auth_can_be_replaced(&self) -> Result<()> {
+        if self.state == LiveAuthState::Unmanaged {
+            anyhow::bail!(
+                "Codex is signed in with credentials that are not saved in the Switcher. Import the current auth.json or sign out of Codex before switching."
+            );
+        }
+        Ok(())
+    }
 }
 
 pub(crate) struct ReconcileOutcome {
@@ -106,6 +118,7 @@ pub(crate) fn reconcile_live_auth(
     let resolution = resolve_live_auth(store, snapshot)?;
     let (state, matched_account_id, updated_account) = match resolution {
         LiveAuthResolution::Missing => (LiveAuthState::Missing, None, None),
+        LiveAuthResolution::Unmanaged => (LiveAuthState::Unmanaged, None, None),
         LiveAuthResolution::Exact { account_id } => (LiveAuthState::Exact, Some(account_id), None),
         LiveAuthResolution::Newer {
             account_id,
@@ -149,7 +162,7 @@ pub(crate) fn reconcile_live_auth(
             store.active_account_id = Some(account_id.to_string());
             catalog_changed = true;
         }
-    } else if state == LiveAuthState::Missing && store.active_account_id.is_some() {
+    } else if store.active_account_id.is_some() {
         store.active_account_id = None;
         catalog_changed = true;
     }
@@ -160,7 +173,10 @@ pub(crate) fn reconcile_live_auth(
         catalog_changed,
     };
     debug_assert!(
-        (outcome.state == LiveAuthState::Missing) == outcome.matched_account_id.is_none()
+        (matches!(
+            outcome.state,
+            LiveAuthState::Missing | LiveAuthState::Unmanaged
+        )) == outcome.matched_account_id.is_none()
     );
     Ok(outcome)
 }
@@ -245,9 +261,7 @@ fn resolve_live_auth(store: &AccountsStore, snapshot: &AuthSnapshot) -> Result<L
     }
 
     if live_auth.openai_api_key.is_some() {
-        anyhow::bail!(
-            "Codex auth.json contains an API key that is not in the account catalog. Import it or sign out of Codex before switching."
-        );
+        return Ok(LiveAuthResolution::Unmanaged);
     }
 
     let live_tokens = live_auth
@@ -267,6 +281,7 @@ fn resolve_live_auth(store: &AccountsStore, snapshot: &AuthSnapshot) -> Result<L
         let AuthData::ChatGPT {
             id_token,
             account_id,
+            refresh_token,
             ..
         } = &account.auth_data
         else {
@@ -285,13 +300,13 @@ fn resolve_live_auth(store: &AccountsStore, snapshot: &AuthSnapshot) -> Result<L
             })?;
         if stored_account_id.as_deref() == Some(live_account_id.as_str()) {
             identity_matches.push(account);
+        } else if refresh_token == &live_tokens.refresh_token {
+            anyhow::bail!("Codex auth.json shares a refresh token with a stored account but the account IDs do not match");
         }
     }
 
     if identity_matches.is_empty() {
-        anyhow::bail!(
-            "Codex auth.json belongs to an account that is not in the catalog. Import it or sign out of Codex before switching."
-        );
+        return Ok(LiveAuthResolution::Unmanaged);
     }
     if identity_matches.len() > 1 {
         anyhow::bail!(
@@ -352,6 +367,7 @@ fn resolve_live_auth(store: &AccountsStore, snapshot: &AuthSnapshot) -> Result<L
 
 enum LiveAuthResolution {
     Missing,
+    Unmanaged,
     Exact {
         account_id: String,
     },
