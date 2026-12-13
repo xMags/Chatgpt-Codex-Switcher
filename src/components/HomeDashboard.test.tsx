@@ -58,9 +58,7 @@ function renderDashboard(overrides: Partial<ComponentProps<typeof HomeDashboard>
 
   return render(
     <HomeDashboard
-      title="Home"
-      heading="Account cockpit"
-      description="Scan account state, refresh usage, and switch only when Codex is quiet."
+      heading="Accounts"
       accounts={accounts}
       activeAccount={overrides.activeAccount ?? accounts.find((account) => account.is_active)}
       otherAccounts={otherAccounts}
@@ -91,18 +89,18 @@ function renderDashboard(overrides: Partial<ComponentProps<typeof HomeDashboard>
 }
 
 describe("HomeDashboard", () => {
-  it("renders the integrated summary shell with refresh and metric cards", () => {
+  it("renders the heading, actions and one summary strip", () => {
     renderDashboard();
 
     const summary = screen.getByRole("region", { name: /Home summary/i });
 
-    expect(summary).toHaveTextContent("Home");
-    expect(summary).toHaveTextContent("Account cockpit");
-    expect(summary).toHaveTextContent("Total accounts");
-    expect(summary).toHaveTextContent("Active account");
-    expect(summary).toHaveTextContent("Switch status");
-    expect(summary).toHaveTextContent("Attention");
-    expect(screen.getByRole("button", { name: /Hide all identities/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Accounts" })).toBeInTheDocument();
+    expect(summary).not.toHaveTextContent("Account cockpit");
+    expect(summary).toHaveTextContent("Accounts2Saved on this device");
+    expect(summary).toHaveTextContent("ActiveActive PilotPlus");
+    expect(summary).toHaveTextContent("SwitchingReadyCodex is closed");
+    expect(summary).toHaveTextContent("AttentionClearAll accounts healthy");
+    expect(screen.getByRole("button", { name: /Mask all identities/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Refresh account usage/i })).toBeInTheDocument();
   });
 
@@ -123,16 +121,16 @@ describe("HomeDashboard", () => {
 
     expect(screen.queryByText("Active Pilot")).not.toBeInTheDocument();
     expect(screen.queryByText("active@example.com")).not.toBeInTheDocument();
-    expect(screen.getByText("Hidden")).toBeInTheDocument();
-    expect(screen.getByText("identity hidden")).toBeInTheDocument();
-    expect(screen.getByText("Hidden account")).toBeInTheDocument();
+    expect(screen.getAllByText("Ac\u2022\u2022\u2022\u2022\u2022")).toHaveLength(2);
+    expect(screen.getByText("ac\u2022\u2022\u2022\u2022\u2022@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Standby Pilot")).toBeInTheDocument();
   });
 
   it("offers restart switching while Codex processes are running", () => {
     renderDashboard({ processInfo: processLocked, hasRunningProcesses: true });
 
     expect(screen.getByText("Restart")).toBeInTheDocument();
-    expect(screen.getByText("switching will close and reopen Codex")).toBeInTheDocument();
+    expect(screen.getByText("Closes and reopens Codex")).toBeInTheDocument();
     expect(screen.queryByText("Close Codex to switch accounts")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restart & switch" })).toBeEnabled();
   });
@@ -145,15 +143,13 @@ describe("HomeDashboard", () => {
     });
 
     expect(screen.getByText("Locked")).toBeInTheDocument();
-    expect(screen.getByText("enable restart switching or close Codex")).toBeInTheDocument();
+    expect(screen.getByText("Close Codex to switch")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Codex running" })).toBeDisabled();
   });
 
   it("renders loading, error, and empty states", () => {
     const baseProps = {
-      title: "Home",
-      heading: "Account cockpit",
-      description: "Scan account state, refresh usage, and switch only when Codex is quiet.",
+      heading: "Accounts",
       accounts: [],
       activeAccount: undefined,
       otherAccounts: [],

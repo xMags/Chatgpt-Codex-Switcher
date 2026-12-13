@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AccountWithUsage } from "../types";
-import { formatPlanLabel, needsAttention } from "./accountDisplay";
+import {
+  formatPlanLabel,
+  maskAccountEmail,
+  maskAccountName,
+  needsAttention,
+} from "./accountDisplay";
 
 function makeAccount(overrides: Partial<AccountWithUsage> = {}): AccountWithUsage {
   return {
@@ -70,5 +75,21 @@ describe("accountDisplay", () => {
         })
       )
     ).toBe(true);
+  });
+
+  it("partly masks names with a fixed-length run of dots", () => {
+    const dots = "\u2022\u2022\u2022\u2022\u2022";
+    expect(maskAccountName("Main workspace")).toBe(`Ma${dots}`);
+    expect(maskAccountName("Backup")).toBe(`Ba${dots}`);
+    expect(maskAccountName("Bob")).toBe(`B${dots}`);
+    expect(maskAccountName("X")).toBe(dots);
+    expect(maskAccountName("")).toBe(dots);
+  });
+
+  it("masks the local part of an email and keeps the domain", () => {
+    const dots = "\u2022\u2022\u2022\u2022\u2022";
+    expect(maskAccountEmail("someone@gmail.com")).toBe(`so${dots}@gmail.com`);
+    expect(maskAccountEmail("a@b.io")).toBe(`${dots}@b.io`);
+    expect(maskAccountEmail("not-an-email")).toBe(`no${dots}`);
   });
 });

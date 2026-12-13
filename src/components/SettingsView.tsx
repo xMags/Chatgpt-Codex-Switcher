@@ -50,13 +50,13 @@ export function SettingsView({
           title="Account identities"
           description={
             allMasked
-              ? "Names, emails, and initials are hidden across the app."
-              : "Names, emails, and initials are visible across the app."
+              ? "Names and emails are partly masked across the app."
+              : "Names and emails are shown in full across the app."
           }
           control={
             <NativeSwitch
               active={allMasked}
-              label={allMasked ? "Reveal all accounts" : "Hide all accounts"}
+              label={allMasked ? "Reveal all accounts" : "Mask all accounts"}
               onClick={onToggleMaskAll}
             />
           }
@@ -152,7 +152,7 @@ export function SettingsView({
         />
         <TransferRow
           title="Encrypted backup"
-          description="Restore or save every stored account using the protected `.cswf` desktop format."
+          description="Restore or save every stored account using the protected .cswf desktop format."
           actions={
             <>
               <SettingsButton

@@ -174,7 +174,7 @@ describe("App", () => {
   it("renders in browser mode without requesting a Tauri window handle", async () => {
     await renderApp();
 
-    expect(screen.getByText("Account cockpit")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Accounts" })).toBeInTheDocument();
     expect(getCurrentWindowMock).not.toHaveBeenCalled();
   });
 
