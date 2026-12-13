@@ -103,7 +103,7 @@ where
     if account.name.trim().is_empty() {
         account.name = next_auto_account_name(&AccountsStore::default(), AUTO_ACCOUNT_NAME_PREFIX);
     }
-    add_pending_account(account, false, client, None).await
+    add_pending_account(account, client, None).await
 }
 
 pub(crate) async fn add_oauth_account_with_client<C>(
@@ -117,12 +117,14 @@ where
     if account.name.trim().is_empty() {
         account.name = next_auto_account_name(&load_accounts()?, AUTO_ACCOUNT_NAME_PREFIX);
     }
-    add_pending_account(account, true, client, Some(cancelled)).await
+    add_pending_account(account, client, Some(cancelled)).await
 }
 
+/// Saves a new account. It becomes the active account only when it is the first one saved;
+/// otherwise it is added alongside the others and the current account stays active, so adding
+/// an account never needs Codex to be closed.
 async fn add_pending_account<C>(
     account: StoredAccount,
-    force_activate: bool,
     client: &C,
     cancelled: Option<&AtomicBool>,
 ) -> Result<StoredAccount>
@@ -138,7 +140,7 @@ where
     let (stored, was_empty) =
         persist_catalog_account(account, auto_named.then_some(AUTO_ACCOUNT_NAME_PREFIX))?;
 
-    if force_activate || was_empty {
+    if was_empty {
         let activation =
             activate_existing_account_with_client_inner(&stored.id, client, cancelled).await;
         if let Err(error) = activation {
@@ -1206,6 +1208,38 @@ mod tests {
         assert_eq!(store.accounts.len(), 1);
         assert!(store.active_account_id.is_none());
         assert!(!get_codex_auth_file().expect("auth path").exists());
+    }
+
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
+    async fn oauth_adds_account_without_switching_while_codex_runs() {
+        let _guard = crate::test_support::env_lock();
+        let _env = TestEnv::new();
+        let current = add_account(api_account("Current", "sk-current")).expect("add current");
+        write_auth_for_test(&current).expect("write current auth");
+        activate_existing_account_with_client(&current.id, &NoRefreshClient)
+            .await
+            .expect("activate current account");
+        let auth_before = live_auth_bytes();
+        std::env::set_var("CODEX_SWITCHER_TEST_ACTIVE_CODEX_COUNT", "1");
+
+        let cancelled = AtomicBool::new(false);
+        let added = add_oauth_account_with_client(
+            api_account("OAuth", "sk-oauth"),
+            &NoRefreshClient,
+            &cancelled,
+        )
+        .await
+        .expect("saving a new account must not require switching to it");
+
+        let store = load_accounts().expect("load store");
+        assert_eq!(store.accounts.len(), 2);
+        assert!(store.accounts.iter().any(|account| account.id == added.id));
+        assert_eq!(store.active_account_id.as_deref(), Some(current.id.as_str()));
+        assert!(
+            live_auth_bytes() == auth_before,
+            "live auth bytes changed unexpectedly"
+        );
     }
 
     #[allow(clippy::await_holding_lock)]
