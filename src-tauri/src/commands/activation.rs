@@ -27,6 +27,12 @@ struct PreparedCatalog {
     store: AccountsStore,
 }
 
+pub(crate) fn ensure_current_auth_can_be_replaced() -> Result<()> {
+    let _lock = acquire_store_lock()?;
+    let mut store = load_accounts()?;
+    reconcile_live_auth(&mut store, &capture_auth_snapshot()?)?.ensure_auth_can_be_replaced()
+}
+
 pub(crate) async fn activate_existing_account_with_client<C>(
     account_id: &str,
     client: &C,
@@ -572,7 +578,10 @@ fn prepare_catalog(require_process_guard: bool) -> Result<PreparedCatalog> {
     let durable_active_id = store.active_account_id.clone();
     let accounts_before = serde_json::to_vec(&store.accounts)?;
     let auth_snapshot = capture_auth_snapshot()?;
-    reconcile_live_auth(&mut store, &auth_snapshot)?;
+    let reconciliation = reconcile_live_auth(&mut store, &auth_snapshot)?;
+    if require_process_guard {
+        reconciliation.ensure_auth_can_be_replaced()?;
+    }
 
     let prepared_store = store.clone();
     store.active_account_id = durable_active_id;
@@ -616,11 +625,11 @@ where
     if !auth_snapshot_matches_current(expected_auth)? {
         anyhow::bail!("Codex auth.json changed while the operation was in progress");
     }
-    if !store.accounts.is_empty() {
-        reconcile_live_auth(&mut store, expected_auth)?;
-    }
-
+    let reconciliation = reconcile_live_auth(&mut store, expected_auth)?;
     let (desired_auth, output) = mutator(&mut store)?;
+    if desired_auth != *expected_auth {
+        reconciliation.ensure_auth_can_be_replaced()?;
+    }
     let desired_store = FileSnapshot::present(serialize_accounts_store(&store)?);
     let staged_accounts = stage_file_change(
         &accounts_path,
