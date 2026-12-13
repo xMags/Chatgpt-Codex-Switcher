@@ -39,7 +39,7 @@
 
 ## Interface Preview
 
-![ChatGPT Codex Switcher interface preview](docs/images/interface-preview.png)
+![ChatGPT Codex Switcher interface preview](docs/images/accounts-screen.png)
 
 ## Why ChatGPT Codex Switcher
 
