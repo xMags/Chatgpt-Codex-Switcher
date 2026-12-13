@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   describeFileSource,
   isTauriRuntime,
@@ -88,7 +88,10 @@ export function AddAccountModal({
   };
 
   const handleImportFile = async () => {
-    if (!fileSource) { setError("Please select an auth.json file"); return; }
+    if (!fileSource) {
+      setError("Please select an auth.json file");
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -100,23 +103,33 @@ export function AddAccountModal({
     }
   };
 
+  // Escape closes the dialog, like its Close button.
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") handleCloseRef.current();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+  const titleId = useId();
+
   if (!isOpen) return null;
 
   return (
     <div className="modal-backdrop">
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         {/* Head */}
         <div className="modal-head">
-          <div>
-            <div className="kicker">Account intake</div>
-            <h3 className="modal-title">Add account</h3>
-            <p className="modal-sub">Sign in with OAuth or import an existing auth.json file.</p>
-          </div>
+          <h3 id={titleId} className="modal-title">
+            Add account
+          </h3>
           <button
             type="button"
             onClick={handleClose}
             className="icon-btn flex-shrink-0"
-            title="Close"
             aria-label="Close"
           >
             <CloseIcon className="h-4 w-4" />
@@ -132,7 +145,9 @@ export function AddAccountModal({
               onClick={() => {
                 if (tab === "import" && oauthInFlight) {
                   oauthAttemptRef.current += 1;
-                  void onCancelOAuth().catch((err) => console.error("Failed to cancel login:", err));
+                  void onCancelOAuth().catch((err) =>
+                    console.error("Failed to cancel login:", err)
+                  );
                   setOauthPending(false);
                   setLoading(false);
                 }
@@ -141,7 +156,7 @@ export function AddAccountModal({
               }}
               className={`modal-tab ${activeTab === tab ? "active" : ""}`}
             >
-              {tab === "oauth" ? "ChatGPT login" : "Import file"}
+              {tab === "oauth" ? "Sign in" : "Import file"}
             </button>
           ))}
         </div>
@@ -153,13 +168,23 @@ export function AddAccountModal({
               {oauthPending ? (
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-3">
-                    <RefreshIcon className="h-5 w-5 animate-spin" style={{ color: "var(--accent)" }} />
+                    <RefreshIcon
+                      className="h-5 w-5 animate-spin"
+                      style={{ color: "var(--accent)" }}
+                    />
                     <div>
                       <div style={{ fontSize: 13.5, fontWeight: 500, color: "var(--text-strong)" }}>
-                        Waiting for browser login
+                        Waiting for you to sign in
                       </div>
-                      <p style={{ margin: "3px 0 0", fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
-                        Open the generated link in your browser, then come back once the callback lands on localhost.
+                      <p
+                        style={{
+                          margin: "3px 0 0",
+                          fontSize: 12.5,
+                          color: "var(--text-muted)",
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        Open the link in your browser to finish.
                       </p>
                     </div>
                   </div>
@@ -172,8 +197,15 @@ export function AddAccountModal({
                       background: "var(--glass-1)",
                     }}
                   >
-                    <div className="field-label">Login URL</div>
-                    <div style={{ fontSize: 11.5, color: "var(--text-muted)", wordBreak: "break-all", lineHeight: 1.5 }}>
+                    <div className="field-label">Sign-in link</div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: "var(--text-muted)",
+                        wordBreak: "break-all",
+                        lineHeight: 1.5,
+                      }}
+                    >
                       {authUrl}
                     </div>
                   </div>
@@ -182,8 +214,12 @@ export function AddAccountModal({
                     <button
                       type="button"
                       onClick={() => {
-                        void navigator.clipboard.writeText(authUrl)
-                          .then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); })
+                        void navigator.clipboard
+                          .writeText(authUrl)
+                          .then(() => {
+                            setCopied(true);
+                            window.setTimeout(() => setCopied(false), 2000);
+                          })
                           .catch(() => setError("Clipboard unavailable. Copy the link manually."));
                       }}
                       className="btn-ghost flex-1 justify-center"
@@ -203,17 +239,16 @@ export function AddAccountModal({
 
                   {!tauriRuntime && (
                     <p style={{ fontSize: 11.5, color: "var(--warning)", lineHeight: 1.5 }}>
-                      OAuth login must finish on the same host machine because the callback redirects to localhost.
+                      Finish signing in on this computer. The link returns to localhost.
                     </p>
                   )}
                 </div>
               ) : (
-                <div>
-                  <div className="kicker-faint" style={{ marginBottom: 6 }}>Browser flow</div>
-                  <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)", lineHeight: 1.55 }}>
-                    Generate a login link, finish the authentication in your browser, and the account will return to this desktop app automatically.
-                  </p>
-                </div>
+                <p
+                  style={{ margin: 0, fontSize: 13, color: "var(--text-muted)", lineHeight: 1.55 }}
+                >
+                  Sign in with ChatGPT in your browser. The account is added here when you finish.
+                </p>
               )}
             </div>
           )}
@@ -221,7 +256,7 @@ export function AddAccountModal({
           {activeTab === "import" && (
             <div className="flex flex-col gap-3">
               <label className="field-label" style={{ marginBottom: 0 }}>
-                Select auth.json file
+                auth.json file
               </label>
               <div className="flex gap-3 items-stretch">
                 <div
@@ -239,9 +274,6 @@ export function AddAccountModal({
                   Browse
                 </button>
               </div>
-              <p style={{ margin: 0, fontSize: 11.5, color: "var(--text-faint)", lineHeight: 1.5 }}>
-                Import credentials from an existing Codex `auth.json` file.
-              </p>
             </div>
           )}
 
@@ -267,24 +299,30 @@ export function AddAccountModal({
           <button type="button" onClick={handleClose} className="btn-ghost">
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={activeTab === "oauth" ? () => void handleOAuthLogin() : () => void handleImportFile()}
-            disabled={isPrimaryDisabled}
-            className="btn-primary flex-1"
-          >
-            {activeTab === "oauth" ? (
-              <>
-                <ExternalIcon className="h-4 w-4" />
-                {loading ? "Generating…" : "Generate login link"}
-              </>
-            ) : (
-              <>
-                <FolderIcon className="h-4 w-4" />
-                {loading ? "Importing…" : "Import account"}
-              </>
-            )}
-          </button>
+          {!(activeTab === "oauth" && oauthPending) && (
+            <button
+              type="button"
+              onClick={
+                activeTab === "oauth"
+                  ? () => void handleOAuthLogin()
+                  : () => void handleImportFile()
+              }
+              disabled={isPrimaryDisabled}
+              className="btn-primary flex-1"
+            >
+              {activeTab === "oauth" ? (
+                <>
+                  <ExternalIcon className="h-4 w-4" />
+                  {loading ? "Creating link…" : "Create sign-in link"}
+                </>
+              ) : (
+                <>
+                  <FolderIcon className="h-4 w-4" />
+                  {loading ? "Importing…" : "Import account"}
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

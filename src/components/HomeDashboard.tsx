@@ -3,17 +3,25 @@ import type { AccountWithUsage, CodexProcessInfo } from "../types";
 import type { SortMode } from "../types/ui";
 import {
   AccountsIcon,
-  ChevronDownIcon,
   EyeIcon,
   EyeOffIcon,
   PersonIcon,
   RefreshIcon,
+  SortIcon,
   SwitchIcon,
   WarningIcon,
 } from "./icons";
 import { AccountCard } from "./AccountCard";
 import { StatePanel } from "./ui";
+import { SelectMenu, type SelectMenuOption } from "./SelectMenu";
 import { formatPlanLabel, maskAccountName, resolvePlanType } from "../lib/accountDisplay";
+
+const SORT_OPTIONS: ReadonlyArray<SelectMenuOption<SortMode>> = [
+  { value: "deadline_asc", label: "Soonest reset", group: "reset" },
+  { value: "deadline_desc", label: "Latest reset", group: "reset" },
+  { value: "remaining_desc", label: "Most usage left", group: "remaining" },
+  { value: "remaining_asc", label: "Least usage left", group: "remaining" },
+];
 
 interface HomeDashboardProps {
   heading: string;
@@ -203,19 +211,13 @@ export function HomeDashboard({
         <div className="section-head">
           <h3>Other accounts ({otherAccounts.length})</h3>
           {otherAccounts.length > 0 && (
-            <div className="relative inline-flex items-center">
-              <select
-                value={otherAccountsSort}
-                onChange={(event) => onSortChange(event.target.value as SortMode)}
-                className="select-glass"
-              >
-                <option value="deadline_asc">Reset: earliest to latest</option>
-                <option value="deadline_desc">Reset: latest to earliest</option>
-                <option value="remaining_desc">% remaining: highest to lowest</option>
-                <option value="remaining_asc">% remaining: lowest to highest</option>
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-[color:var(--text-faint)]" />
-            </div>
+            <SelectMenu
+              label="Sort other accounts"
+              value={otherAccountsSort}
+              options={SORT_OPTIONS}
+              onChange={onSortChange}
+              icon={<SortIcon />}
+            />
           )}
         </div>
 

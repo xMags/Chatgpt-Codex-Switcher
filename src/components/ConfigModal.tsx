@@ -1,5 +1,5 @@
 import type { ConfigModalMode } from "../types/ui";
-import { ArchiveDownIcon, ArchiveUpIcon, CloseIcon } from "./icons";
+import { ArchiveDownIcon, CloseIcon, CopyIcon } from "./icons";
 
 interface ConfigModalProps {
   mode: ConfigModalMode;
@@ -31,18 +31,14 @@ export function ConfigModal({
       <div className="modal" style={{ maxWidth: 560 }}>
         {/* Head */}
         <div className="modal-head">
-          <div>
-            <div className="kicker">Slim transfer</div>
-            <h3 className="modal-title">
-              {mode === "slim_export" ? "Export slim text" : "Import slim text"}
-            </h3>
-          </div>
+          <h3 className="modal-title">
+            {mode === "slim_export" ? "Export accounts" : "Import accounts"}
+          </h3>
           <button
             type="button"
             onClick={onClose}
             className="icon-btn flex-shrink-0"
-            title="Close"
-            aria-label="Close slim transfer modal"
+            aria-label="Close"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
@@ -62,7 +58,7 @@ export function ConfigModal({
                 lineHeight: 1.5,
               }}
             >
-              Existing accounts stay in place. Only missing accounts are imported.
+              Only accounts you don't already have are added.
             </div>
           ) : (
             <div
@@ -76,7 +72,7 @@ export function ConfigModal({
                 lineHeight: 1.5,
               }}
             >
-              This slim string contains account secrets. Keep it private and share it only on a channel you trust.
+              This text includes sign-in keys. Share it only somewhere private.
             </div>
           )}
 
@@ -87,9 +83,9 @@ export function ConfigModal({
             placeholder={
               mode === "slim_export"
                 ? isExportingSlim
-                  ? "Generating your slim text payload…"
-                  : "The export string will appear here."
-                : "Paste the slim text payload here."
+                  ? "Creating text…"
+                  : "The text appears here."
+                : "Paste the exported text here."
             }
             className="textarea-shell"
           />
@@ -123,8 +119,8 @@ export function ConfigModal({
               disabled={!payload || isExportingSlim}
               className="btn-primary flex-1"
             >
-              <ArchiveUpIcon className="h-4 w-4" />
-              {copied ? "Copied" : "Copy string"}
+              <CopyIcon className="h-4 w-4" />
+              {copied ? "Copied" : "Copy text"}
             </button>
           ) : (
             <button
@@ -134,7 +130,7 @@ export function ConfigModal({
               className="btn-primary flex-1"
             >
               <ArchiveDownIcon className="h-4 w-4" />
-              {isImportingSlim ? "Importing…" : "Import missing accounts"}
+              {isImportingSlim ? "Importing…" : "Import accounts"}
             </button>
           )}
         </div>
