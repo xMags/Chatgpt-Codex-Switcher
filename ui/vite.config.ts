@@ -11,13 +11,16 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [react(), tailwindcss()],
 
+  // Keep the dependency cache in the root node_modules rather than creating ui/node_modules.
+  cacheDir: "../node_modules/.vite",
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   build: {
-    outDir: "build/web",
+    outDir: "../build/web",
     emptyOutDir: true,
   },
   server: {
@@ -31,10 +34,6 @@ export default defineConfig(async () => ({
           port: 1421,
         }
       : undefined,
-    watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-    },
   },
   test: {
     environment: "jsdom",

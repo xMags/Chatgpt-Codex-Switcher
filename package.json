@@ -6,15 +6,15 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" package.json vite.config.ts tsconfig.json tsconfig.node.json",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" package.json vite.config.ts tsconfig.json tsconfig.node.json",
+    "dev": "vite ui",
+    "typecheck": "tsc -p ui --noEmit",
+    "test": "vitest run --root ui",
+    "test:watch": "vitest --root ui",
+    "format": "prettier --write \"ui/src/**/*.{ts,tsx,css}\" package.json ui/vite.config.ts ui/tsconfig.json ui/tsconfig.node.json",
+    "format:check": "prettier --check \"ui/src/**/*.{ts,tsx,css}\" package.json ui/vite.config.ts ui/tsconfig.json ui/tsconfig.node.json",
     "check": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm format:check",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
+    "build": "tsc -p ui && vite build ui",
+    "preview": "vite preview ui",
     "build:app": "corepack pnpm tauri build",
     "build:app:signed": "corepack pnpm tauri build --signed",
     "tauri": "node scripts/tauri.mjs",
@@ -28,6 +28,12 @@
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
     "release:major": "node scripts/release.mjs major"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "semi": true,
+    "singleQuote": false,
+    "trailingComma": "es5"
   },
   "dependencies": {
     "@fluentui/react-icons": "^2.0.333",
