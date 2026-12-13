@@ -116,10 +116,7 @@ function App() {
   const autoWarmupTriggeredRef = useRef(false);
 
   const activeAccount = accounts.find((account) => account.is_active);
-  const otherAccounts = useMemo(
-    () => accounts.filter((account) => !account.is_active),
-    [accounts]
-  );
+  const otherAccounts = useMemo(() => accounts.filter((account) => !account.is_active), [accounts]);
   const activeAccountMasked = activeAccount ? maskedAccounts.has(activeAccount.id) : false;
   const hasRunningProcesses = processInfo ? processInfo.count > 0 : false;
   const attentionCount = accounts.filter(needsAttention).length;
@@ -138,7 +135,9 @@ function App() {
     void appWindow
       .toggleMaximize()
       .then(async () => setIsWindowMaximized(await appWindow.isMaximized()))
-      .catch((err) => { console.error("Failed to toggle maximize:", err); });
+      .catch((err) => {
+        console.error("Failed to toggle maximize:", err);
+      });
   }, []);
 
   const handleTitlebarDoubleClick = useCallback(() => {
@@ -261,11 +260,19 @@ function App() {
     void enforceMinimumWindowSize();
 
     appWindow
-      .onResized(() => { void syncMaximized(); })
-      .then((fn) => { unlisten = fn; })
-      .catch((err) => { console.error("Failed to watch window resize:", err); });
+      .onResized(() => {
+        void syncMaximized();
+      })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch((err) => {
+        console.error("Failed to watch window resize:", err);
+      });
 
-    return () => { unlisten?.(); };
+    return () => {
+      unlisten?.();
+    };
   }, []);
 
   const toggleMaskAll = () => {
@@ -486,9 +493,7 @@ function App() {
       setConfigModalError(null);
       const summary = await importAccountsSlimText(configPayload);
       setIsConfigModalOpen(false);
-      showWarmupToast(
-        `Imported ${summary.imported_count} · ${summary.skipped_count} already here`
-      );
+      showWarmupToast(`Imported ${summary.imported_count} · ${summary.skipped_count} already here`);
     } catch (err) {
       console.error("Failed to import slim text:", err);
       const message = err instanceof Error ? err.message : String(err);
@@ -522,9 +527,7 @@ function App() {
       await refreshUsage(accountList, { refreshMetadata: true });
       const maskedIds = await loadMaskedAccountIds();
       setMaskedAccounts(new Set(maskedIds));
-      showWarmupToast(
-        `Imported ${summary.imported_count} · ${summary.skipped_count} already here`
-      );
+      showWarmupToast(`Imported ${summary.imported_count} · ${summary.skipped_count} already here`);
     } catch (err) {
       console.error("Failed to import full encrypted file:", err);
       showWarmupToast("Full import failed", true);

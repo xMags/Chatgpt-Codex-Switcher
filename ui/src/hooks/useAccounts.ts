@@ -204,41 +204,44 @@ export function useAccounts() {
     [loadAccounts, refreshUsage]
   );
 
-  const refreshSingleUsage = useCallback(async (accountId: string) => {
-    try {
-      setAccounts((prev) =>
-        prev.map((a) => (a.id === accountId ? { ...a, usageLoading: true } : a))
-      );
-      const usage = await invokeBackend<UsageInfo>("get_usage", { accountId });
-      setAccounts((prev) =>
-        prev.map((a) =>
-          a.id === accountId
-            ? {
-                ...a,
-                plan_type: resolvePlanType(usage, a.plan_type),
-                usage,
-                usageLoading: false,
-              }
-            : a
-        )
-      );
-    } catch (err) {
-      console.error("Failed to refresh single usage:", err);
-      const message = err instanceof Error ? err.message : String(err);
-      setAccounts((prev) =>
-        prev.map((a) =>
-          a.id === accountId
-            ? {
-                ...a,
-                usage: buildUsageError(accountId, message, a.plan_type ?? null),
-                usageLoading: false,
-              }
-            : a
-        )
-      );
-      throw err;
-    }
-  }, [buildUsageError]);
+  const refreshSingleUsage = useCallback(
+    async (accountId: string) => {
+      try {
+        setAccounts((prev) =>
+          prev.map((a) => (a.id === accountId ? { ...a, usageLoading: true } : a))
+        );
+        const usage = await invokeBackend<UsageInfo>("get_usage", { accountId });
+        setAccounts((prev) =>
+          prev.map((a) =>
+            a.id === accountId
+              ? {
+                  ...a,
+                  plan_type: resolvePlanType(usage, a.plan_type),
+                  usage,
+                  usageLoading: false,
+                }
+              : a
+          )
+        );
+      } catch (err) {
+        console.error("Failed to refresh single usage:", err);
+        const message = err instanceof Error ? err.message : String(err);
+        setAccounts((prev) =>
+          prev.map((a) =>
+            a.id === accountId
+              ? {
+                  ...a,
+                  usage: buildUsageError(accountId, message, a.plan_type ?? null),
+                  usageLoading: false,
+                }
+              : a
+          )
+        );
+        throw err;
+      }
+    },
+    [buildUsageError]
+  );
 
   const warmupAccount = useCallback(async (accountId: string) => {
     try {
