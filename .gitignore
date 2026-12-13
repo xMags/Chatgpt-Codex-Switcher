@@ -14,6 +14,10 @@ dist-ssr
 src-tauri/target-rebuild/
 test-results/
 .agents/
+
+# Only README images under docs are published; plans and design notes stay local
+docs/*
+!docs/images/
 *.local
 
 # Editor directories and files
