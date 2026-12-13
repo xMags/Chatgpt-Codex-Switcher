@@ -22,7 +22,7 @@ function renderSettings(overrides: Partial<ComponentProps<typeof SettingsView>> 
     onToggleMaskAll: vi.fn(),
     onToggleAutoWarmup: vi.fn(),
     onToggleRestartSwitch: vi.fn(),
-    onToggleTheme: vi.fn(),
+    onThemeModeChange: vi.fn(),
     ...overrides,
   };
 
@@ -35,10 +35,10 @@ describe("SettingsView", () => {
     const user = userEvent.setup();
     const props = renderSettings();
 
-    await user.click(screen.getByRole("button", { name: /Export slim text/i }));
-    await user.click(screen.getByRole("button", { name: /Import slim text/i }));
-    await user.click(screen.getByRole("button", { name: /Export full backup/i }));
-    await user.click(screen.getByRole("button", { name: /Restore full backup/i }));
+    await user.click(screen.getByRole("button", { name: /Export accounts as text/i }));
+    await user.click(screen.getByRole("button", { name: /Import accounts from text/i }));
+    await user.click(screen.getByRole("button", { name: /Save backup file/i }));
+    await user.click(screen.getByRole("button", { name: /Restore from backup file/i }));
 
     expect(props.onExportSlimText).toHaveBeenCalledTimes(1);
     expect(props.onImportSlimText).toHaveBeenCalledTimes(1);
@@ -66,7 +66,8 @@ describe("SettingsView", () => {
     await user.click(screen.getByRole("button", { name: /Restart switching disabled/i }));
 
     expect(props.onToggleMaskAll).toHaveBeenCalledTimes(1);
-    expect(props.onToggleTheme).toHaveBeenCalledTimes(1);
+    expect(props.onThemeModeChange).toHaveBeenCalledTimes(1);
+    expect(props.onThemeModeChange).toHaveBeenCalledWith("light");
     expect(props.onToggleAutoWarmup).toHaveBeenCalledTimes(1);
     expect(props.onToggleRestartSwitch).toHaveBeenCalledTimes(1);
   });
@@ -74,13 +75,29 @@ describe("SettingsView", () => {
   it("presents every setting on one page without a secondary category rail", () => {
     renderSettings();
 
-    expect(screen.getByRole("heading", { name: "Workspace" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Account transfer" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Backup" })).toBeInTheDocument();
     expect(screen.queryByText("Process safety")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "General" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Automation" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Privacy" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Transfer" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Backups" })).not.toBeInTheDocument();
+  });
+
+  it("offers a system theme option and marks the current choice", async () => {
+    const user = userEvent.setup();
+    const props = renderSettings({ themeMode: "system" });
+
+    expect(screen.getByRole("button", { name: /Match the system theme/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    await user.click(screen.getByRole("button", { name: /Match the system theme/i }));
+    expect(props.onThemeModeChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Switch to dark mode/i }));
+    expect(props.onThemeModeChange).toHaveBeenCalledWith("dark");
   });
 });

@@ -173,9 +173,9 @@ export function StatePanel({
   loading = false,
   tone = "default",
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   loading?: boolean;
   tone?: "default" | "danger";
@@ -205,10 +205,10 @@ export function StatePanel({
             <PlusIcon className="h-7 w-7" />
           )}
         </div>
-        <div className="kicker mt-5">{eyebrow}</div>
+        {eyebrow && <div className="kicker mt-5">{eyebrow}</div>}
         <h3
           style={{
-            margin: "6px 0 0",
+            margin: eyebrow ? "6px 0 0" : "20px 0 0",
             fontSize: 22,
             fontWeight: 600,
             letterSpacing: "-0.01em",
@@ -217,9 +217,11 @@ export function StatePanel({
         >
           {title}
         </h3>
-        <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
-          {description}
-        </p>
+        {description && (
+          <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
+            {description}
+          </p>
+        )}
         {action && <div className="mt-6 flex justify-center">{action}</div>}
       </div>
     </div>

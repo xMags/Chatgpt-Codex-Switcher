@@ -12,7 +12,6 @@ interface AppShellProps {
   isWindowMaximized: boolean;
   processInfo: CodexProcessInfo | null;
   sidebar: ReactNode;
-  topBar: ReactNode;
   children: ReactNode;
   onTitlebarDrag: (event: MouseEvent<HTMLDivElement>) => void;
   onTitlebarDoubleClick: () => void;
@@ -26,7 +25,6 @@ export function AppShell({
   isWindowMaximized,
   processInfo,
   sidebar,
-  topBar,
   children,
   onTitlebarDrag,
   onTitlebarDoubleClick,
@@ -96,7 +94,6 @@ export function AppShell({
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           {sidebar}
           <div className="app-content-pane flex min-h-0 min-w-0 flex-1 flex-col">
-            {topBar}
             <main className="app-scrollbar app-main-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-5 md:py-5 xl:px-8 xl:py-8">
               <div className="app-main-frame">{children}</div>
             </main>

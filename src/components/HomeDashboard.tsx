@@ -71,27 +71,19 @@ export function HomeDashboard({
   onToggleMaskAll,
 }: HomeDashboardProps) {
   if (loading && accounts.length === 0) {
-    return (
-      <StatePanel
-        eyebrow="Loading"
-        title="Pulling account state"
-        description="We're loading saved accounts and refreshing their usage windows."
-        loading
-      />
-    );
+    return <StatePanel title="Loading accounts" loading />;
   }
 
   if (error) {
     return (
       <StatePanel
-        eyebrow="Load error"
-        title="Failed to load accounts"
+        title="Couldn't load accounts"
         description={error}
         tone="danger"
         action={
           <button type="button" onClick={onReloadWorkspace} className="btn-ghost">
             <RefreshIcon className="h-4 w-4" />
-            Refresh again
+            Try again
           </button>
         }
       />
@@ -99,19 +91,13 @@ export function HomeDashboard({
   }
 
   if (accounts.length === 0) {
-    return (
-      <StatePanel
-        eyebrow="Fresh workspace"
-        title="No accounts yet"
-        description="Use the Add account button in the left panel to start tracking limits and switching cleanly."
-      />
-    );
+    return <StatePanel title="No accounts yet" description="Use Add account to get started." />;
   }
 
   return (
     <div className="flex flex-col gap-5">
       <section aria-label="Home summary" className="flex flex-col gap-5">
-        <div className="home-header">
+        <div className="page-heading">
           <h2>{heading}</h2>
           <div className="header-actions">
             <button
@@ -256,8 +242,7 @@ export function HomeDashboard({
           </div>
         ) : (
           <div className="glass-surface rounded-[20px] p-5 text-sm leading-6 text-[color:var(--text-muted)]">
-            There are no standby accounts yet. Add another account from the sidebar or switch to
-            Settings to import/export profiles.
+            No other accounts yet.
           </div>
         )}
       </div>
