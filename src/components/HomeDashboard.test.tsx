@@ -176,11 +176,11 @@ describe("HomeDashboard", () => {
 
     const { rerender } = render(<HomeDashboard {...baseProps} loading error={null} />);
 
-    expect(screen.getByText("Pulling account state")).toBeInTheDocument();
+    expect(screen.getByText("Loading accounts")).toBeInTheDocument();
 
     rerender(<HomeDashboard {...baseProps} loading={false} error="Kaboom" />);
 
-    expect(screen.getByText("Failed to load accounts")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load accounts")).toBeInTheDocument();
     expect(screen.getByText("Kaboom")).toBeInTheDocument();
 
     rerender(<HomeDashboard {...baseProps} loading={false} error={null} />);

@@ -252,13 +252,14 @@ describe("App", () => {
     expect(refreshUsage).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps Settings on the shared top bar", async () => {
+  it("gives Settings the same plain page heading as Accounts", async () => {
     await renderApp();
 
     fireEvent.click(screen.getByRole("button", { name: /Settings/i }));
 
-    expect(document.querySelector(".app-topbar")).toBeInTheDocument();
-    expect(screen.getByText("Workspace controls")).toBeInTheDocument();
+    expect(document.querySelector(".app-topbar")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Settings" })).toBeInTheDocument();
+    expect(screen.queryByText("Workspace controls")).not.toBeInTheDocument();
   });
 
   it("restarts Codex before switching when the latest process check is locked", async () => {

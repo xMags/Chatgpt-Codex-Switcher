@@ -8,4 +8,3 @@ export { HomeDashboard } from "./HomeDashboard";
 export { SettingsView } from "./SettingsView";
 export { Sidebar } from "./Sidebar";
 export { Toasts } from "./Toasts";
-export { TopBar } from "./TopBar";

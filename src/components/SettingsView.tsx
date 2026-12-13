@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import type { ThemeMode } from "../types/ui";
 
+const THEME_OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; accessibleLabel: string }> = [
+  { mode: "light", label: "Light", accessibleLabel: "Switch to light mode" },
+  { mode: "dark", label: "Dark", accessibleLabel: "Switch to dark mode" },
+  { mode: "system", label: "System", accessibleLabel: "Match the system theme" },
+];
+
 interface SettingsViewProps {
   allMasked: boolean;
   autoWarmupEnabled: boolean;
@@ -18,7 +24,7 @@ interface SettingsViewProps {
   onToggleMaskAll: () => void;
   onToggleAutoWarmup: () => void;
   onToggleRestartSwitch: () => void;
-  onToggleTheme: () => void;
+  onThemeModeChange: (mode: ThemeMode) => void;
 }
 
 export function SettingsView({
@@ -38,21 +44,18 @@ export function SettingsView({
   onToggleMaskAll,
   onToggleAutoWarmup,
   onToggleRestartSwitch,
-  onToggleTheme,
+  onThemeModeChange,
 }: SettingsViewProps) {
   return (
     <div className="settings-native-page">
-      <SettingsGroup
-        title="Workspace"
-        description="Privacy, appearance, automation, and account switching behavior."
-      >
+      <div className="page-heading">
+        <h2>Settings</h2>
+      </div>
+
+      <SettingsGroup title="General">
         <PreferenceRow
-          title="Account identities"
-          description={
-            allMasked
-              ? "Names and emails are partly masked across the app."
-              : "Names and emails are shown in full across the app."
-          }
+          title="Mask accounts"
+          description="Show only the start of names and emails."
           control={
             <NativeSwitch
               active={allMasked}
@@ -62,43 +65,33 @@ export function SettingsView({
           }
         />
         <PreferenceRow
-          title="Appearance"
-          description="Choose the color mode used throughout the Switcher."
+          title="Theme"
+          description="System matches your device's light or dark mode."
           control={
-            <div className="settings-segmented-control" role="group" aria-label="Appearance">
-              <button
-                type="button"
-                aria-label="Switch to light mode"
-                aria-pressed={themeMode === "light"}
-                className={themeMode === "light" ? "selected" : ""}
-                onClick={() => {
-                  if (themeMode !== "light") onToggleTheme();
-                }}
-              >
-                Light
-              </button>
-              <button
-                type="button"
-                aria-label="Switch to dark mode"
-                aria-pressed={themeMode === "dark"}
-                className={themeMode === "dark" ? "selected" : ""}
-                onClick={() => {
-                  if (themeMode !== "dark") onToggleTheme();
-                }}
-              >
-                Dark
-              </button>
+            <div className="settings-segmented-control" role="group" aria-label="Theme">
+              {THEME_OPTIONS.map((option) => (
+                <button
+                  key={option.mode}
+                  type="button"
+                  aria-label={option.accessibleLabel}
+                  aria-pressed={themeMode === option.mode}
+                  className={themeMode === option.mode ? "selected" : ""}
+                  onClick={() => {
+                    if (themeMode !== option.mode) onThemeModeChange(option.mode);
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
           }
         />
         <PreferenceRow
-          title="Automatic warm-up"
+          title="Hourly warm-up"
           description={
             isAutoWarmupRunning
-              ? "A warm-up cycle is running now."
-              : autoWarmupEnabled
-                ? "Runs after launch and hourly while the app remains open."
-                : "No background warm-up traffic will be sent."
+              ? "Warming up accounts now."
+              : "Sends each account a small request every hour."
           }
           control={
             <NativeSwitch
@@ -110,11 +103,11 @@ export function SettingsView({
           }
         />
         <PreferenceRow
-          title="Restart Codex when switching"
+          title="Restart Codex to switch"
           description={
             restartSwitchEnabled
-              ? "Close and reopen Codex automatically when a safe account switch requires it."
-              : "Account switching remains locked until Codex is closed."
+              ? "Codex closes and reopens when you switch."
+              : "Close Codex yourself before switching."
           }
           control={
             <NativeSwitch
@@ -128,22 +121,21 @@ export function SettingsView({
         />
       </SettingsGroup>
 
-      <SettingsGroup
-        title="Account transfer"
-        description="Move missing accounts or keep an encrypted recovery copy of the complete store."
-      >
+      <SettingsGroup title="Backup">
         <TransferRow
-          title="Slim text transfer"
-          description="Copy or merge a compact clipboard payload containing missing accounts."
+          title="Text transfer"
+          description="Move accounts to another device. The text includes sign-in keys."
           actions={
             <>
               <SettingsButton
-                label={isImportingSlim ? "Importing slim text…" : "Import slim text"}
+                label={isImportingSlim ? "Importing…" : "Import"}
+                accessibleLabel="Import accounts from text"
                 onClick={onImportSlimText}
                 disabled={isImportingSlim}
               />
               <SettingsButton
-                label={isExportingSlim ? "Exporting slim text…" : "Export slim text"}
+                label={isExportingSlim ? "Exporting…" : "Export"}
+                accessibleLabel="Export accounts as text"
                 onClick={onExportSlimText}
                 disabled={isExportingSlim}
               />
@@ -151,17 +143,19 @@ export function SettingsView({
           }
         />
         <TransferRow
-          title="Encrypted backup"
-          description="Restore or save every stored account using the protected .cswf desktop format."
+          title="Backup file"
+          description="Saves every account to an encrypted file that only this PC can restore."
           actions={
             <>
               <SettingsButton
-                label={isImportingFull ? "Restoring full backup…" : "Restore full backup"}
+                label={isImportingFull ? "Restoring…" : "Restore"}
+                accessibleLabel="Restore from backup file"
                 onClick={onImportFullFile}
                 disabled={isImportingFull}
               />
               <SettingsButton
-                label={isExportingFull ? "Exporting full backup…" : "Export full backup"}
+                label={isExportingFull ? "Saving…" : "Back up"}
+                accessibleLabel="Save backup file"
                 onClick={onExportFullFile}
                 disabled={isExportingFull}
                 primary
@@ -174,22 +168,13 @@ export function SettingsView({
   );
 }
 
-function SettingsGroup({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const headingId = `settings-${title.toLowerCase().replace(/\s+/g, "-")}`;
 
   return (
     <section className="settings-native-group" aria-labelledby={headingId}>
       <div className="settings-native-group-heading">
         <h3 id={headingId}>{title}</h3>
-        <p>{description}</p>
       </div>
       <div className="settings-native-list">{children}</div>
     </section>
@@ -202,14 +187,14 @@ function PreferenceRow({
   control,
 }: {
   title: string;
-  description: string;
+  description?: string;
   control: ReactNode;
 }) {
   return (
     <div className="settings-native-row">
       <div className="settings-native-row-copy">
         <strong>{title}</strong>
-        <span>{description}</span>
+        {description && <span>{description}</span>}
       </div>
       <div className="settings-native-row-control">{control}</div>
     </div>
@@ -262,11 +247,13 @@ function NativeSwitch({
 
 function SettingsButton({
   label,
+  accessibleLabel,
   onClick,
   disabled,
   primary = false,
 }: {
   label: string;
+  accessibleLabel: string;
   onClick: () => void;
   disabled: boolean;
   primary?: boolean;
@@ -275,6 +262,7 @@ function SettingsButton({
     <button
       type="button"
       className={`settings-native-button ${primary ? "primary" : ""}`}
+      aria-label={accessibleLabel}
       onClick={onClick}
       disabled={disabled}
     >

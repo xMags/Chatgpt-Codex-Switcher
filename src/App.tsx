@@ -8,10 +8,10 @@ import {
   SettingsView,
   Sidebar,
   Toasts,
-  TopBar,
   UpdateChecker,
 } from "./components";
 import { useAccounts } from "./hooks/useAccounts";
+import { useThemePreference } from "./hooks/useThemePreference";
 import { needsAttention } from "./lib/accountDisplay";
 import {
   exportFullBackupFile,
@@ -20,10 +20,9 @@ import {
   invokeBackend,
 } from "./lib/platform";
 import type { CodexProcessInfo } from "./types";
-import type { AppView, ConfigModalMode, SortMode, ThemeMode, ToastState } from "./types/ui";
+import type { AppView, ConfigModalMode, SortMode, ToastState } from "./types/ui";
 import "./App.css";
 
-const THEME_STORAGE_KEY = "codex-switcher-theme";
 const AUTO_WARMUP_STORAGE_KEY = "codex-switcher-auto-warmup";
 const RESTART_SWITCH_STORAGE_KEY = "codex-switcher-restart-switch";
 const AUTO_WARMUP_INTERVAL_MS = 60 * 60 * 1000;
@@ -94,15 +93,7 @@ function App() {
   const [maskedAccounts, setMaskedAccounts] = useState<Set<string>>(new Set());
   const [otherAccountsSort, setOtherAccountsSort] = useState<SortMode>("deadline_asc");
   const [isWindowMaximized, setIsWindowMaximized] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") return "light";
-    try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === "dark" ? "dark" : "light";
-    } catch {
-      return "light";
-    }
-  });
+  const { themeMode, setThemeMode } = useThemePreference();
   const [autoWarmupEnabled, setAutoWarmupEnabled] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -208,17 +199,6 @@ function App() {
       }
     });
   }, [loadMaskedAccountIds]);
-
-  useEffect(() => {
-    const isDark = themeMode === "dark";
-    document.documentElement.classList.toggle("dark", isDark);
-    document.documentElement.setAttribute("data-theme", themeMode);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, themeMode);
-    } catch {
-      // Ignore storage errors; theme still works for the current session.
-    }
-  }, [themeMode]);
 
   useEffect(() => {
     accountsCountRef.current = accounts.length;
@@ -595,19 +575,6 @@ function App() {
     });
   }, [otherAccounts, otherAccountsSort]);
 
-  const pageMeta =
-    activeView === "home"
-      ? {
-          title: "Home",
-          heading: "Accounts",
-          description: "",
-        }
-      : {
-          title: "Settings",
-          heading: "Workspace controls",
-          description: "Handle imports, backups, privacy, appearance, and background automation.",
-        };
-
   return (
     <>
       <AppShell
@@ -630,20 +597,10 @@ function App() {
             onAddAccount={() => setIsAddModalOpen(true)}
           />
         }
-        topBar={
-          activeView === "settings" ? (
-            <TopBar
-              title={pageMeta.title}
-              heading={pageMeta.heading}
-              description={pageMeta.description}
-              compact
-            />
-          ) : null
-        }
       >
         {activeView === "home" ? (
           <HomeDashboard
-            heading={pageMeta.heading}
+            heading="Accounts"
             accounts={accounts}
             activeAccount={activeAccount}
             otherAccounts={otherAccounts}
@@ -705,7 +662,7 @@ function App() {
             onToggleRestartSwitch={() => {
               setRestartSwitchEnabled((prev) => !prev);
             }}
-            onToggleTheme={() => setThemeMode((prev) => (prev === "dark" ? "light" : "dark"))}
+            onThemeModeChange={setThemeMode}
           />
         )}
       </AppShell>
