@@ -286,13 +286,15 @@ export function useAccounts() {
 
   const deleteAccount = useCallback(
     async (accountId: string) => {
+      // Deleting one account does not change any other account's limits, so keep the
+      // usage already shown for the rest instead of blanking it until the next refresh.
       try {
         await invokeBackend("delete_account", { accountId });
       } catch (err) {
-        await reloadAfterMutation();
+        await reloadAfterMutation(true);
         throw err;
       }
-      await reloadAfterMutation();
+      await reloadAfterMutation(true);
     },
     [reloadAfterMutation]
   );

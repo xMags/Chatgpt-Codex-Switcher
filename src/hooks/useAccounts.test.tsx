@@ -128,6 +128,33 @@ describe("useAccounts", () => {
     unmount();
   });
 
+  it("keeps the remaining accounts' usage after deleting an account", async () => {
+    let saved = [account("keep", true), account("gone", false)];
+    invokeBackendMock.mockImplementation((command: string, args?: { accountId?: string }) => {
+      if (command === "list_accounts") return Promise.resolve(saved);
+      if (command === "get_usage") return Promise.resolve(usage(args?.accountId ?? ""));
+      if (command === "delete_account") {
+        saved = saved.filter((entry) => entry.id !== args?.accountId);
+        return Promise.resolve(undefined);
+      }
+      throw new Error(`Unexpected command: ${command}`);
+    });
+    const { result, unmount } = renderHook(() => useAccounts());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.refreshUsage();
+    });
+
+    await act(async () => {
+      await result.current.deleteAccount("gone");
+    });
+
+    expect(result.current.accounts.map((entry) => entry.id)).toEqual(["keep"]);
+    expect(result.current.accounts[0].usage?.primary_used_percent).toBe(10);
+    expect(result.current.accounts[0].usageLoading).toBe(false);
+    unmount();
+  });
+
   it("reloads state after a backend mutation reports partial failure", async () => {
     const { result, unmount } = renderHook(() => useAccounts());
     await waitFor(() => expect(result.current.loading).toBe(false));
