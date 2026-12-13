@@ -227,10 +227,10 @@ Project layout:
 
 ```text
 .
-|-- src/              React app
+|-- ui/               React frontend (Vite config, src/, public/)
 |-- src-tauri/        Rust backend and Tauri shell
 |-- scripts/          Build, LAN, and release helpers
-|-- public/           Static frontend assets
+|-- docs/             Screenshots, diagrams, and design notes
 `-- build/            Generated build output
 ```
 
