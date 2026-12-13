@@ -17,18 +17,13 @@ export function Toasts({ refreshSuccess, warmupToast, deleteConfirmId }: ToastsP
       )}
 
       {warmupToast && (
-        <div
-          className={warmupToast.isError ? "toast toast-error" : "toast"}
-          style={{ bottom: 64 }}
-        >
+        <div className={warmupToast.isError ? "toast toast-error" : "toast"} style={{ bottom: 64 }}>
           {warmupToast.message}
         </div>
       )}
 
       {deleteConfirmId && (
-        <div className="toast toast-error">
-          Click delete again to confirm removal
-        </div>
+        <div className="toast toast-error">Click delete again to confirm removal</div>
       )}
     </>
   );

@@ -31,7 +31,8 @@ export function MetricCard({
   compact?: boolean;
   tone?: "default" | "nested";
 }) {
-  void compact; void tone;
+  void compact;
+  void tone;
   return (
     <div className="metric">
       <div className="metric-label">{label}</div>
@@ -95,7 +96,9 @@ export function SectionHeading({
         {title}
       </h3>
       {description && (
-        <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 }}>
+        <p
+          style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 }}
+        >
           {description}
         </p>
       )}
@@ -118,7 +121,14 @@ export function SettingsPanel({
     <section className={`settings-panel ${className}`}>
       <div className="kicker">Settings</div>
       <h3>{title}</h3>
-      <p style={{ margin: "4px 0 16px", fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 }}>
+      <p
+        style={{
+          margin: "4px 0 16px",
+          fontSize: 12.5,
+          color: "var(--text-muted)",
+          lineHeight: 1.5,
+        }}
+      >
         {description}
       </p>
       <div>{children}</div>
@@ -147,19 +157,17 @@ export function SettingsAction({
 }) {
   void tone;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="action-row"
-    >
+    <button type="button" onClick={onClick} disabled={disabled} className="action-row">
       <span className="action-icon">{icon}</span>
       <span className="action-meta">
         <strong>{title}</strong>
         <span>{description}</span>
       </span>
       <span className="action-trail">
-        {trailing ?? (showChevron ? <ChevronRightIcon className="h-4 w-4" style={{ color: "var(--text-faint)" }} /> : null)}
+        {trailing ??
+          (showChevron ? (
+            <ChevronRightIcon className="h-4 w-4" style={{ color: "var(--text-faint)" }} />
+          ) : null)}
       </span>
     </button>
   );
@@ -218,7 +226,14 @@ export function StatePanel({
           {title}
         </h3>
         {description && (
-          <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
+          <p
+            style={{
+              margin: "10px 0 0",
+              fontSize: 13.5,
+              color: "var(--text-muted)",
+              lineHeight: 1.6,
+            }}
+          >
             {description}
           </p>
         )}

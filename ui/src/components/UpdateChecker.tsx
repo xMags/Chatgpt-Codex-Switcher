@@ -200,9 +200,7 @@ export function UpdateChecker() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="section-kicker">Updater error</div>
-              <p className="mt-2 text-sm leading-6 text-[color:var(--danger)]">
-                {status.message}
-              </p>
+              <p className="mt-2 text-sm leading-6 text-[color:var(--danger)]">{status.message}</p>
               <button
                 onClick={() => setDismissed(true)}
                 className="toolbar-button mt-4 !min-h-10 justify-center px-3 text-xs"
