@@ -1,5 +1,6 @@
 //! Account management Tauri commands
 
+use crate::auth::storage::{reconcile_catalog, Discovery};
 use crate::auth::{
     create_chatgpt_account_from_refresh_token, get_full_backup_key, get_or_create_full_backup_key,
     import_from_auth_json, import_from_auth_json_contents, load_accounts,
@@ -79,8 +80,11 @@ struct SlimAccountPayload {
 /// List all accounts with their info
 #[tauri::command]
 pub async fn list_accounts() -> Result<Vec<AccountInfo>, String> {
-    reconcile_current_auth_catalog().map_err(|error| format!("{error:#}"))?;
-    let store = load_accounts().map_err(|e| e.to_string())?;
+    account_list(Discovery::CurrentChatGpt)
+}
+
+pub(crate) fn account_list(discovery: Discovery) -> Result<Vec<AccountInfo>, String> {
+    let (store, _) = reconcile_catalog(discovery).map_err(|error| format!("{error:#}"))?;
     let active_id = store.active_account_id.as_deref();
 
     let accounts: Vec<AccountInfo> = store
@@ -1049,6 +1053,37 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
+    async fn desktop_discovers_the_current_chatgpt_sign_in_once() {
+        let _guard = crate::test_support::env_lock();
+        for populated in [false, true] {
+            let _env = TestEnv::new();
+            std::env::set_var("CODEX_SWITCHER_TEST_ACTIVE_CODEX_COUNT", "1");
+            if populated {
+                add_account(StoredAccount::new_api_key("AC 1".into(), "sk-old".into())).unwrap();
+            }
+            let live = chatgpt_account(jwt_with_expiry(chrono::Utc::now().timestamp() + 1800));
+            write_auth_for_test(&live).unwrap();
+            let path = get_codex_auth_file().unwrap();
+            let before = std::fs::read(&path).unwrap();
+            let expected_count = usize::from(populated) + 1;
+            for _ in 0..2 {
+                let accounts = list_accounts().await.unwrap();
+                assert_eq!(accounts.len(), expected_count);
+                let active: Vec<_> = accounts.iter().filter(|a| a.is_active).collect();
+                assert_eq!(active.len(), 1);
+                assert_eq!(active[0].email, live.email);
+                assert_eq!(active[0].name, format!("AC {expected_count}"));
+                assert_eq!(
+                    get_active_account_info().await.unwrap().unwrap().id,
+                    active[0].id
+                );
+                assert!(std::fs::read(&path).unwrap() == before);
+            }
+        }
+    }
+
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
     async fn unmanaged_live_credentials_leave_accounts_available_and_protect_sign_in() {
         let _guard = crate::test_support::env_lock();
 
@@ -1076,7 +1111,10 @@ mod tests {
             let auth_contents = sign_in.to_string();
             std::fs::write(&auth_path, &auth_contents).expect("write external sign-in");
 
-            let accounts = list_accounts().await.expect("list saved accounts");
+            let accounts = account_list(Discovery::SavedOnly).expect("list saved accounts");
+            if sign_in.get("OPENAI_API_KEY").is_some() {
+                assert_eq!(list_accounts().await.unwrap().len(), 1);
+            }
             assert_eq!(accounts.len(), 1);
             assert_eq!(accounts[0].id, stored.id);
             assert!(!accounts[0].is_active);

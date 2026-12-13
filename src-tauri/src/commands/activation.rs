@@ -8,7 +8,7 @@ use crate::auth::atomic_file::{stage_file_change, FileSnapshot};
 use crate::auth::storage::{
     acquire_store_lock, capture_accounts_snapshot, get_account, get_accounts_file, load_accounts,
     load_accounts_from_path, merge_accounts_store, next_auto_account_name,
-    serialize_accounts_store, write_accounts_store_atomic,
+    serialize_accounts_store, write_accounts_store_atomic, AUTO_ACCOUNT_NAME_PREFIX,
 };
 use crate::auth::{
     auth_snapshot_for_account, auth_snapshot_matches_current, capture_auth_snapshot,
@@ -19,8 +19,6 @@ use crate::auth::{
 };
 use crate::commands::process::{ensure_switch_allowed, restart_antigravity_background_processes};
 use crate::types::{AccountsStore, ImportAccountsSummary, StoredAccount};
-
-const AUTO_ACCOUNT_NAME_PREFIX: &str = "AC";
 
 struct PreparedCatalog {
     auth_snapshot: AuthSnapshot,
