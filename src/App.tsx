@@ -456,12 +456,12 @@ function App() {
       setIsExportingSlim(true);
       const payload = await exportAccountsSlimText();
       setConfigPayload(payload);
-      showWarmupToast(`Slim text exported (${accounts.length} accounts).`);
+      showWarmupToast(`Exported ${accounts.length} accounts.`);
     } catch (err) {
       console.error("Failed to export slim text:", err);
       const message = err instanceof Error ? err.message : String(err);
       setConfigModalError(message);
-      showWarmupToast("Slim export failed", true);
+      showWarmupToast("Export failed", true);
     } finally {
       setIsExportingSlim(false);
     }
@@ -477,7 +477,7 @@ function App() {
 
   const handleImportSlimText = async () => {
     if (!configPayload.trim()) {
-      setConfigModalError("Please paste the slim text string first.");
+      setConfigModalError("Paste the exported text first.");
       return;
     }
 
@@ -487,13 +487,13 @@ function App() {
       const summary = await importAccountsSlimText(configPayload);
       setIsConfigModalOpen(false);
       showWarmupToast(
-        `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        `Imported ${summary.imported_count} · ${summary.skipped_count} already here`
       );
     } catch (err) {
       console.error("Failed to import slim text:", err);
       const message = err instanceof Error ? err.message : String(err);
       setConfigModalError(message);
-      showWarmupToast("Slim import failed", true);
+      showWarmupToast("Import failed", true);
     } finally {
       setIsImportingSlim(false);
     }
@@ -523,7 +523,7 @@ function App() {
       const maskedIds = await loadMaskedAccountIds();
       setMaskedAccounts(new Set(maskedIds));
       showWarmupToast(
-        `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        `Imported ${summary.imported_count} · ${summary.skipped_count} already here`
       );
     } catch (err) {
       console.error("Failed to import full encrypted file:", err);

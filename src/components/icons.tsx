@@ -4,6 +4,7 @@ import { ArrowClockwise24Regular } from "@fluentui/react-icons/lib/atoms/svg/arr
 import { ArrowDownload24Regular } from "@fluentui/react-icons/lib/atoms/svg/arrow-download";
 import { ArrowUp24Regular } from "@fluentui/react-icons/lib/atoms/svg/arrow-up";
 import { ArrowUpload24Regular } from "@fluentui/react-icons/lib/atoms/svg/arrow-upload";
+import { ArrowSort24Regular } from "@fluentui/react-icons/lib/atoms/svg/arrow-sort";
 import { ArrowSwap24Regular } from "@fluentui/react-icons/lib/atoms/svg/arrow-swap";
 import { Checkmark24Regular } from "@fluentui/react-icons/lib/atoms/svg/checkmark";
 import { ChevronDown24Regular } from "@fluentui/react-icons/lib/atoms/svg/chevron-down";
@@ -57,6 +58,7 @@ export const ExternalIcon = Open24Regular;
 export const FolderIcon = OpenFolder24Regular;
 export const ArrowUpIcon = ArrowUp24Regular;
 export const CheckIcon = Checkmark24Regular;
+export const SortIcon = ArrowSort24Regular;
 export const AccountsIcon = People24Regular;
 export const PersonIcon = Person24Regular;
 export const SwitchIcon = ArrowSwap24Regular;

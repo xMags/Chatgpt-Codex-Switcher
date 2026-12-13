@@ -35,7 +35,7 @@ describe("AddAccountModal", () => {
       onClose,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Generate login link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create sign-in link" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onCancelOAuth).toHaveBeenCalledOnce();
@@ -50,10 +50,29 @@ describe("AddAccountModal", () => {
       onCancelOAuth,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Generate login link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create sign-in link" }));
     fireEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(onCancelOAuth).toHaveBeenCalledOnce();
-    expect(screen.getByText("Select auth.json file")).toBeInTheDocument();
+    expect(screen.getByText("auth.json file")).toBeInTheDocument();
+  });
+
+  it("closes on Escape", () => {
+    const { props } = renderModal();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(props.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shows the sign-in link actions instead of the footer button while waiting", async () => {
+    const completion = deferred<unknown>();
+    renderModal({ onCompleteOAuth: vi.fn().mockReturnValue(completion.promise) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create sign-in link" }));
+
+    expect(await screen.findByText("Waiting for you to sign in")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open in browser" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create sign-in link" })).not.toBeInTheDocument();
   });
 });
